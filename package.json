@@ -1,0 +1,17 @@
+{
+  "name": "tile-puzzle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --format=iife --target=es2022 --minify --outfile=public/app.js",
+    "dev": "esbuild src/main.ts --bundle --format=iife --target=es2022 --sourcemap --outfile=public/app.js --servedir=public --watch",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "catalog": "node scripts/build-catalog.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

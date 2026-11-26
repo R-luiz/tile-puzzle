@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Two tiles already joined, one in place, one being dragged in. -->
+  <rect width="512" height="512" fill="#1e1e28"/>
+  <rect x="84" y="84" width="344" height="164" rx="24" fill="#64c8ff"/>
+  <rect x="84" y="264" width="164" height="164" rx="24" fill="#32c864"/>
+  <rect x="288" y="288" width="164" height="164" rx="24" fill="#1e1e28" opacity="0.55"/>
+  <rect x="276" y="276" width="164" height="164" rx="24" fill="#ffffff"/>
+</svg>

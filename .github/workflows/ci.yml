@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The job only reads the repository.
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run check
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Smoke test
+        # The page and everything it links to are served, and the built script runs in a browser:
+        # it is the script that draws the theme buttons, from the bundled catalogue.
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8080 --directory public > /dev/null 2>&1 &
+          for _ in $(seq 1 20); do
+            curl -fsS http://localhost:8080/ > /dev/null && break
+            sleep 0.5
+          done
+          page="$(curl -fsS http://localhost:8080/)"
+          for asset in $(grep -oE '(src|href)="[^"#:]*"' <<< "$page" | cut -d'"' -f2); do
+            got="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8080/$asset")"
+            echo "/$asset -> $got"
+            [ "$got" = 200 ]
+          done
+          dom="$(timeout 60 google-chrome --headless --no-sandbox --disable-gpu --dump-dom 'http://localhost:8080/')"
+          themes="$(grep -o 'class="chip"' <<< "$dom" | wc -l)"
+          echo "theme buttons drawn: $themes"
+          [ "$themes" -ge 4 ]

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e1e28">
+  <meta name="description" content="Un puzzle sur de belles images libres de Wikimedia Commons : échangez les tuiles, celles qui se retrouvent côte à côte fusionnent en blocs.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: https://*.wikimedia.org; connect-src https://commons.wikimedia.org; base-uri 'none'; form-action 'none'">
+  <title>Tile Puzzle</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="screen" id="menu">
+    <header class="masthead">
+      <h1>Tile <em>Puzzle</em></h1>
+      <p>Choisissez une image, découpez-la, puis remettez-la en ordre : les tuiles qui se retrouvent côte à côte fusionnent en blocs.</p>
+    </header>
+
+    <section class="resume" id="resume" aria-label="Partie en cours" hidden>
+      <img id="resume-image" alt="">
+      <div>
+        <h2>Partie en cours</h2>
+        <p id="resume-text"></p>
+      </div>
+      <button class="btn primary" id="resume-play" type="button">Reprendre</button>
+    </section>
+
+    <form class="search" id="search" role="search">
+      <input id="search-text" type="search" maxlength="80" placeholder="Chercher une image : renard, cascade, Paris…" aria-label="Chercher une image">
+      <button class="btn" type="submit">Chercher</button>
+    </form>
+    <nav class="chips" id="themes" aria-label="Thèmes"></nav>
+
+    <p class="status" id="gallery-status" role="status"></p>
+    <div class="gallery" id="gallery"></div>
+    <div class="row">
+      <button class="btn" id="more" type="button">Autres images</button>
+      <label class="btn quiet">Importer une image<input id="import" type="file" accept="image/*" hidden></label>
+    </div>
+
+    <footer class="about">
+      <p>Les images sont les <a href="https://commons.wikimedia.org/wiki/Commons:Featured_pictures" target="_blank" rel="noopener">images remarquables de Wikimedia Commons</a>, publiées sous licences libres. L'auteur et la licence de chacune sont indiqués avant et pendant la partie.</p>
+      <p><a href="https://github.com/R-luiz/tile-puzzle" target="_blank" rel="noopener">Code source</a></p>
+    </footer>
+  </main>
+
+  <main class="screen" id="setup" hidden>
+    <header class="bar">
+      <button class="btn quiet" id="setup-back" type="button">← Images</button>
+      <h2>Découpage</h2>
+    </header>
+    <div class="setup">
+      <figure class="preview">
+        <img id="setup-image" alt="">
+        <figcaption class="credit" id="setup-credit"></figcaption>
+      </figure>
+      <div class="choices">
+        <h3>Difficulté</h3>
+        <div class="chips" id="levels"></div>
+        <h3>Ou votre découpage, de 2 à 20</h3>
+        <div class="sizes" id="sizes">
+          <label for="cols">Tuiles en largeur (X)</label>
+          <span class="stepper">
+            <button class="btn" type="button" data-for="cols" value="-1" aria-label="Une colonne de moins">−</button>
+            <input id="cols" type="number" inputmode="numeric" min="2" max="20" value="4">
+            <button class="btn" type="button" data-for="cols" value="1" aria-label="Une colonne de plus">+</button>
+          </span>
+          <label for="rows">Tuiles en hauteur (Y)</label>
+          <span class="stepper">
+            <button class="btn" type="button" data-for="rows" value="-1" aria-label="Une ligne de moins">−</button>
+            <input id="rows" type="number" inputmode="numeric" min="2" max="20" value="4">
+            <button class="btn" type="button" data-for="rows" value="1" aria-label="Une ligne de plus">+</button>
+          </span>
+        </div>
+        <p class="status" id="setup-count" role="status"></p>
+        <button class="btn primary" id="play" type="button">Jouer</button>
+      </div>
+    </div>
+  </main>
+
+  <main class="screen play" id="game" hidden>
+    <header class="bar">
+      <button class="btn quiet" id="game-back" type="button" title="Touche Échap">← Menu</button>
+      <h2 id="game-title"></h2>
+      <dl class="stats">
+        <div><dt>Pièces</dt><dd id="stat-pieces">–</dd></div>
+        <div><dt>Coups</dt><dd id="stat-moves">–</dd></div>
+        <div><dt>Temps</dt><dd id="stat-time">–</dd></div>
+      </dl>
+    </header>
+    <div class="stage" id="stage">
+      <canvas id="board" aria-label="Plateau du puzzle : faites glisser une pièce sur une autre pour les échanger"></canvas>
+      <p class="notice" id="game-notice" role="status"></p>
+      <section class="win" id="win" aria-live="polite" hidden>
+        <h2>Puzzle terminé !</h2>
+        <p id="win-stats"></p>
+        <div class="row">
+          <button class="btn primary" id="win-again" type="button">Rejouer</button>
+          <button class="btn" id="win-menu" type="button">Autre image</button>
+        </div>
+      </section>
+    </div>
+    <footer class="controls">
+      <div class="row">
+        <button class="btn" id="shuffle" type="button" title="Touche S : nouveau mélange">Mélanger</button>
+        <button class="btn" id="restart" type="button" title="Touche R : revenir au mélange de départ">Recommencer</button>
+        <button class="btn" id="solution" type="button" aria-pressed="false" title="Touche Espace : entoure en vert les tuiles à leur place">Solution</button>
+        <button class="btn" id="model" type="button" aria-pressed="false" title="Touche M : montre l'image entière">Modèle</button>
+      </div>
+      <p class="credit" id="game-credit"></p>
+    </footer>
+  </main>
+</body>
+</html>
