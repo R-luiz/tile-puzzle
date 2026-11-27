@@ -73,9 +73,9 @@ Un push sur `main` lance le workflow `CI` (typage, tests, build, essai dans un n
 
 ### Statistiques de jeu
 
-Le [tableau privé](https://puzzle-stats.robinluiz.fr/) (utilisateur `robin`) compte les navigateurs qui ont accepté la mesure et joué un coup valide : actifs depuis deux minutes, 24 heures, 7 jours ou 30 jours. Il ne mesure ni les pages vues, ni les personnes sur plusieurs appareils. Les fenêtres glissent jusqu'à maintenant ; il n'y a pas de données antérieures à la mise en service.
+Le [tableau privé](https://puzzle-stats.robinluiz.fr/) (utilisateur `robin`) estime le nombre de navigateurs ayant joué un coup valide depuis deux minutes, 24 heures, 7 jours ou 30 jours. La mesure est activée par défaut ; ouvrir le menu ou rester inactif ne déclenche aucun envoi. Les fenêtres glissent jusqu'à maintenant ; les données antérieures au changement de réglage ne sont pas recalculées.
 
-`src/traffic.ts` signale au plus un coup toutes les dix secondes. La base D1 européenne `tile-puzzle-traffic` ne contient qu'un identifiant aléatoire par navigateur et son dernier signal. Les identifiants inactifs depuis plus de 30 jours sont exclus des compteurs et purgés chaque nuit. Décocher l'option arrête les envois et efface l'identifiant local. Un blocage réseau ou un refus n'empêche pas de jouer.
+`src/traffic.ts` crée un identifiant aléatoire dédié à ce jeu au premier coup valide et signale au plus un coup toutes les dix secondes. Sa validité est de 30 jours, non prolongée lors des visites suivantes. À l'expiration ou après effacement du stockage, un même navigateur peut donc être recompté. La base D1 européenne `tile-puzzle-traffic` ne contient que l'identifiant et son dernier signal. Les identifiants inactifs depuis plus de 30 jours sont exclus des compteurs et purgés chaque nuit. « Ne pas compter mon activité » arrête les envois pour ce navigateur et efface son identifiant local. Do Not Track, Global Privacy Control ou le blocage du stockage désactivent également la mesure. Le jeu fonctionne sans statistiques.
 
 Le Worker est déployé séparément du jeu depuis la racine du dépôt avec Wrangler 4, connecté au compte du domaine :
 

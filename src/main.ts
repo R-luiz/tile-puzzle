@@ -108,5 +108,5 @@ byId("setup-back").addEventListener("click", () => {
 byId("game-back").addEventListener("click", leaveGame);
 byId("win-menu").addEventListener("click", leaveGame);
 window.addEventListener("hashchange", route);
-initTraffic(byId<HTMLInputElement>("traffic-opt-in"));
+initTraffic(byId<HTMLInputElement>("traffic-opt-out"));
 route();
