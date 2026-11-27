@@ -1,0 +1,18 @@
+{
+  "name": "tile-puzzle-traffic",
+  "main": "worker.js",
+  "account_id": "fa0552e9b5a434d96b991b25cf357f74",
+  "compatibility_date": "2026-11-26",
+  "route": { "pattern": "puzzle-stats.robinluiz.fr", "custom_domain": true },
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "triggers": { "crons": ["24 3 * * *"] },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "tile-puzzle-traffic",
+    "database_id": "d552dfbd-5757-47b1-bf54-06981a1938f3",
+    "jurisdiction": "eu"
+  }],
+  "ratelimits": [{"name":"WRITES","namespace_id":"261127","simple":{"limit":120,"period":60}}]
+}

@@ -7,6 +7,7 @@ import { playGame } from "./game.ts";
 import { initMenu } from "./menu.ts";
 import { initSetup } from "./setup.ts";
 import { importedImage, loadGame, saveGame, type Grid, type SavedGame } from "./store.ts";
+import { initTraffic } from "./traffic.ts";
 
 const SETUP = "#decoupage";
 const GAME = "#jeu";
@@ -107,4 +108,5 @@ byId("setup-back").addEventListener("click", () => {
 byId("game-back").addEventListener("click", leaveGame);
 byId("win-menu").addEventListener("click", leaveGame);
 window.addEventListener("hashchange", route);
+initTraffic(byId<HTMLInputElement>("traffic-opt-in"));
 route();

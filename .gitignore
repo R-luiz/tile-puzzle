@@ -3,3 +3,6 @@ public/app.js
 public/app.js.map
 .env
 .env.*
+.wrangler/
+.dev.vars
+.dev.vars.*

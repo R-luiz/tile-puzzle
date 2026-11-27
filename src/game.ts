@@ -14,6 +14,7 @@ import {
 } from "./engine.ts";
 import { drawOutline, fitBoard, traceOutline, type BoardFit } from "./outline.ts";
 import type { SavedGame } from "./store.ts";
+import { recordMove } from "./traffic.ts";
 
 export interface GameHooks {
   /** What to keep for a later visit: the game in progress, or null once it is solved. */
@@ -367,6 +368,7 @@ export function playGame(picture: HTMLImageElement, saved: SavedGame, hooks: Gam
       board = applyMove(board, held.plan);
       labels = labelPieces(board);
       moves++;
+      recordMove();
       solved = isSolved(board);
       if (solved) pauseClock();
       sprites = slidingSprites(held.plan, before, held);

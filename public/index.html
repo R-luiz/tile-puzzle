@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e1e28">
   <meta name="description" content="Un puzzle sur de belles images libres de Wikimedia Commons : échangez les tuiles, celles qui se retrouvent côte à côte fusionnent en blocs.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: https://*.wikimedia.org; connect-src https://commons.wikimedia.org; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: https://*.wikimedia.org; connect-src https://commons.wikimedia.org https://puzzle-stats.robinluiz.fr/move; base-uri 'none'; form-action 'none'">
   <title>Tile Puzzle</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon-192.png">
@@ -43,6 +43,8 @@
     </div>
 
     <footer class="about">
+      <p><label><input type="checkbox" id="traffic-opt-in"> Participer aux statistiques du jeu</label><br>
+        Facultatif : après un coup valide, un identifiant aléatoire permet de compter ce navigateur une seule fois. Seule la date du dernier coup signalé est conservée, sans image ni nom. Les compteurs couvrent les 30 derniers jours. Décochez pour arrêter.</p>
       <p>Les images sont les <a href="https://commons.wikimedia.org/wiki/Commons:Featured_pictures" target="_blank" rel="noopener">images remarquables de Wikimedia Commons</a>, publiées sous licences libres. L'auteur et la licence de chacune sont indiqués avant et pendant la partie.</p>
       <p><a href="https://github.com/R-luiz/tile-puzzle" target="_blank" rel="noopener">Code source</a></p>
     </footer>

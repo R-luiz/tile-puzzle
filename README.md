@@ -71,6 +71,22 @@ npm run build    # public/app.js minifié
 
 Un push sur `main` lance le workflow `CI` (typage, tests, build, essai dans un navigateur). S'il est vert, le workflow `Deploy` publie `public/` sur GitHub Pages, à l'adresse https://puzzle.robinluiz.fr, puis vérifie que le script servi est celui qu'il vient de construire.
 
+### Statistiques de jeu
+
+Le [tableau privé](https://puzzle-stats.robinluiz.fr/) (utilisateur `robin`) compte les navigateurs qui ont accepté la mesure et joué un coup valide : actifs depuis deux minutes, 24 heures, 7 jours ou 30 jours. Il ne mesure ni les pages vues, ni les personnes sur plusieurs appareils. Les fenêtres glissent jusqu'à maintenant ; il n'y a pas de données antérieures à la mise en service.
+
+`src/traffic.ts` signale au plus un coup toutes les dix secondes. La base D1 européenne `tile-puzzle-traffic` ne contient qu'un identifiant aléatoire par navigateur et son dernier signal. Les identifiants inactifs depuis plus de 30 jours sont exclus des compteurs et purgés chaque nuit. Décocher l'option arrête les envois et efface l'identifiant local. Un blocage réseau ou un refus n'empêche pas de jouer.
+
+Le Worker est déployé séparément du jeu depuis la racine du dépôt avec Wrangler 4, connecté au compte du domaine :
+
+```sh
+npx wrangler@4.168.0 d1 execute DB -c traffic/wrangler.jsonc --remote --file traffic/schema.sql
+npx wrangler@4.168.0 deploy -c traffic/wrangler.jsonc
+npx wrangler@4.168.0 secret put DASHBOARD_PASSWORD -c traffic/wrangler.jsonc   # installation ou rotation seulement
+```
+
+Sans ce secret, le tableau refuse l'accès. `node --test traffic/worker.test.js` exerce la collecte, le contrôle d'accès et les fenêtres sur SQLite en mémoire.
+
 ## Historique
 
 Le jeu a d'abord été un prototype Python/Pygame (novembre 2025), conservé sous l'étiquette git `pygame-prototype`. Cette version web en reprend le déroulement (menu d'images, choix de X et Y, plateau ajusté à l'écran) et termine la mécanique de fusion prévue à l'origine.

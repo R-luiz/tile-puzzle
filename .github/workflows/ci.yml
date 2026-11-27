@@ -24,6 +24,8 @@ jobs:
         run: npm run check
       - name: Tests
         run: npm test
+      - name: Traffic dashboard tests
+        run: node --test traffic/worker.test.js
       - name: Build
         run: npm run build
       - name: Smoke test
