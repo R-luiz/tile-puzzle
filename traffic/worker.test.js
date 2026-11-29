@@ -6,12 +6,22 @@ import worker from './worker.js';
 
 const host = 'https://puzzle-stats.robinluiz.fr';
 const origin = 'https://puzzle.robinluiz.fr';
-const password = 'local-test-only';
+const access = { ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com', ACCESS_AUD: 'traffic-dashboard', ACCESS_EMAIL: 'owner@example.com' };
+const rsa = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+const [signer, stranger] = await Promise.all([1, 2].map(() => crypto.subtle.generateKey(rsa, true, ['sign', 'verify'])));
+const jwks = JSON.stringify({ keys: [{ ...await crypto.subtle.exportKey('jwk', signer.publicKey), kid: 'key-1' }] });
+const encode = value => Buffer.from(value).toString('base64url');
+// A token as Cloudflare Access signs them for the owner, unless `claims` or `key` say otherwise.
+async function token(claims = {}, key = signer) {
+  const payload = { iss: access.ACCESS_TEAM_DOMAIN, aud: [access.ACCESS_AUD], email: access.ACCESS_EMAIL, exp: Math.floor(Date.now() / 1000) + 600, ...claims };
+  const body = encode(JSON.stringify({ alg: 'RS256', kid: 'key-1' })) + '.' + encode(JSON.stringify(payload));
+  return body + '.' + encode(new Uint8Array(await crypto.subtle.sign(rsa.name, key.privateKey, Buffer.from(body))));
+}
 function fixture(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
-  const env = { DASHBOARD_PASSWORD: password, WRITES: { limit: () => ({ success: true }) }, DB: { prepare(sql) {
+  const env = { ...access, WRITES: { limit: () => ({ success: true }) }, DB: { prepare(sql) {
     const stmt = db.prepare(sql);
     return { run: () => stmt.run(), bind: (...args) => ({ run: () => stmt.run(...args), first: () => stmt.get(...args) }) };
   } } };
@@ -37,19 +47,24 @@ test('only a valid browser move is stored, repeated moves do not double count', 
 
 test('private rolling counts exclude idle browsers and pruning preserves recent players', async t => {
   const {db, env, send} = fixture(t);
-  const get = pw => send('/', {headers:{Authorization:'Basic ' + btoa('robin:' + pw)}});
-  assert.equal((await send('/')).status, 401);
-  assert.equal((await get('wrong')).status, 401);
+  t.mock.method(globalThis, 'fetch', async url => url === access.ACCESS_TEAM_DOMAIN + '/cdn-cgi/access/certs' ? new Response(jwks) : new Response(null, { status: 404 }));
+  const get = async (...forged) => send('/', {headers:{'Cf-Access-Jwt-Assertion': await token(...forged)}});
+  assert.equal((await send('/')).status, 403);
+  assert.equal((await get({}, stranger)).status, 403);
+  assert.equal((await get({ email: 'someone@example.com' })).status, 403);
+  assert.equal((await get({ aud: ['another-application'] })).status, 403);
+  assert.equal((await get({ iss: 'https://other.cloudflareaccess.com' })).status, 403);
+  assert.equal((await get({ exp: Math.floor(Date.now() / 1000) - 1 })).status, 403);
   const day = 86400;
   for (const age of [10, 121, day + 10, 7*day + 10, 30*day + 10]) {
     db.prepare('INSERT INTO players VALUES (?, unixepoch() - ?)').run(crypto.randomUUID(), age);
   }
-  const response = await get(password);
+  const response = await get();
   assert.equal(response.status, 200);
   assert.match(response.headers.get('Cache-Control'), /no-store/);
   assert.deepEqual(Array.from((await response.text()).matchAll(/<dd>(\d+)<\/dd>/g), m => +m[1]), [1, 2, 3, 4]);
   await worker.scheduled(null, env);
   assert.equal(db.prepare('SELECT count(*) AS n FROM players').get().n, 4);
-  delete env.DASHBOARD_PASSWORD;
-  assert.equal((await get(password)).status, 401);
+  delete env.ACCESS_AUD;
+  assert.equal((await get()).status, 403);
 });

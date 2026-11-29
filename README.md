@@ -73,7 +73,7 @@ Un push sur `main` lance le workflow `CI` (typage, tests, build, essai dans un n
 
 ### Statistiques de jeu
 
-Le [tableau privé](https://puzzle-stats.robinluiz.fr/) (utilisateur `robin`) estime le nombre de navigateurs ayant joué un coup valide depuis deux minutes, 24 heures, 7 jours ou 30 jours. La mesure est activée par défaut ; ouvrir le menu ou rester inactif ne déclenche aucun envoi. Les fenêtres glissent jusqu'à maintenant ; les données antérieures au changement de réglage ne sont pas recalculées.
+Le [tableau privé](https://puzzle-stats.robinluiz.fr/) estime le nombre de navigateurs ayant joué un coup valide depuis deux minutes, 24 heures, 7 jours ou 30 jours. La mesure est activée par défaut ; ouvrir le menu ou rester inactif ne déclenche aucun envoi. Les fenêtres glissent jusqu'à maintenant ; les données antérieures au changement de réglage ne sont pas recalculées.
 
 `src/traffic.ts` crée un identifiant aléatoire dédié à ce jeu au premier coup valide et signale au plus un coup toutes les dix secondes. Sa validité est de 30 jours, non prolongée lors des visites suivantes. À l'expiration ou après effacement du stockage, un même navigateur peut donc être recompté. La base D1 européenne `tile-puzzle-traffic` ne contient que l'identifiant et son dernier signal. Les identifiants inactifs depuis plus de 30 jours sont exclus des compteurs et purgés chaque nuit. « Ne pas compter mon activité » arrête les envois pour ce navigateur et efface son identifiant local. Do Not Track, Global Privacy Control ou le blocage du stockage désactivent également la mesure. Le jeu fonctionne sans statistiques.
 
@@ -82,10 +82,12 @@ Le Worker est déployé séparément du jeu depuis la racine du dépôt avec Wra
 ```sh
 npx wrangler@4.168.0 d1 execute DB -c traffic/wrangler.jsonc --remote --file traffic/schema.sql
 npx wrangler@4.168.0 deploy -c traffic/wrangler.jsonc
-npx wrangler@4.168.0 secret put DASHBOARD_PASSWORD -c traffic/wrangler.jsonc   # installation ou rotation seulement
+npx wrangler@4.168.0 secret put ACCESS_EMAIL -c traffic/wrangler.jsonc   # installation seulement : adresse du propriétaire
 ```
 
-Sans ce secret, le tableau refuse l'accès. `node --test traffic/worker.test.js` exerce la collecte, le contrôle d'accès et les fenêtres sur SQLite en mémoire.
+Le tableau est derrière Cloudflare Access (Zero Trust, équipe `robinluiz`) : l'application « puzzle-stats (tableau de bord) » couvre `puzzle-stats.robinluiz.fr` et n'admet que le propriétaire, connecté par passkey ; l'application « puzzle-stats (compteur public /move) » laisse passer sans connexion les signaux du jeu. Le Worker vérifie lui-même le jeton signé qu'Access ajoute à chaque requête (signature, émetteur, application `ACCESS_AUD`, expiration, adresse `ACCESS_EMAIL`) et répond 403 sans lui. `ACCESS_AUD` change si l'application Access est recréée.
+
+`node --test traffic/worker.test.js` exerce la collecte, le contrôle d'accès et les fenêtres sur SQLite en mémoire.
 
 ## Historique
 

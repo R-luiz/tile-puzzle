@@ -19,16 +19,45 @@ async function collect(request, env) {
   return reply(204, cors);
 }
 
-async function authorized(request, password) {
-  if (!password) return false;
-  const header = request.headers.get('Authorization') || '';
-  if (!header.startsWith('Basic ') || header.length > 1024) return false;
-  const encode = new TextEncoder();
-  const digest = async text => new Uint8Array(await crypto.subtle.digest('SHA-256', encode.encode(text)));
-  const [actual, expected] = await Promise.all([digest(header.slice(6)), digest(btoa('robin:' + password))]);
-  let difference = 0;
-  for (let i = 0; i < expected.length; i++) difference |= actual[i] ^ expected[i];
-  return difference === 0;
+const rs256 = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+const decode = text => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
+
+// Keys Cloudflare Access signs its tokens with, by id. Access replaces them every six weeks:
+// they are read again every hour, and at most once a minute for a token signed by an unknown key.
+let accessKeys;
+async function accessKey(issuer, id) {
+  const age = accessKeys?.issuer === issuer ? Date.now() - accessKeys.at : Infinity;
+  if (age > 3_600_000 || (age > 60_000 && !accessKeys.byId.has(id))) {
+    const response = await fetch(issuer + '/cdn-cgi/access/certs');
+    if (!response.ok) throw new Error('Cloudflare Access keys: HTTP ' + response.status);
+    const byId = new Map();
+    for (const key of (await response.json()).keys) byId.set(key.kid, await crypto.subtle.importKey('jwk', key, rs256, false, ['verify']));
+    accessKeys = { issuer, at: Date.now(), byId };
+  }
+  return accessKeys.byId.get(id);
+}
+
+// Cloudflare Access signs the owner in (passkey) before the dashboard and adds a signed token (JWT) to every
+// request it lets through. Checking the token here keeps the counts private if the Access application is removed.
+async function authorized(request, { ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: audience, ACCESS_EMAIL: owner }) {
+  if (!issuer || !audience || !owner) return false;
+  const parts = request.headers.get('Cf-Access-Jwt-Assertion')?.split('.');
+  if (parts?.length !== 3) return false;
+  let header, claims, signature;
+  try {
+    [header, claims] = parts.slice(0, 2).map(part => JSON.parse(new TextDecoder().decode(decode(part))) ?? {});
+    signature = decode(parts[2]);
+  } catch {
+    return false;
+  }
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string') return false;
+  const key = await accessKey(issuer, header.kid);
+  if (!key || !await crypto.subtle.verify(rs256, key, signature, new TextEncoder().encode(parts[0] + '.' + parts[1]))) return false;
+  const now = Date.now() / 1000;
+  return claims.iss === issuer && [claims.aud].flat().includes(audience)
+    && typeof claims.exp === 'number' && claims.exp > now
+    && (typeof claims.nbf !== 'number' || claims.nbf <= now + 60)
+    && typeof claims.email === 'string' && claims.email.toLowerCase() === owner.toLowerCase();
 }
 
 function dashboard(counts, now) {
@@ -44,7 +73,7 @@ export default {
     if (pathname === '/move') return collect(request, env);
     if (pathname !== '/') return reply(404);
     if (request.method !== 'GET') return reply(405, { Allow: 'GET' });
-    if (!await authorized(request, env.DASHBOARD_PASSWORD)) return reply(401, { 'WWW-Authenticate': 'Basic realm="Tile Puzzle", charset="UTF-8"' });
+    if (!await authorized(request, env)) return reply(403);
     const now = Math.floor(Date.now() / 1000);
     const counts = await env.DB.prepare(`SELECT COUNT(*) FILTER (WHERE last_seen >= ?) AS live,
       COUNT(*) FILTER (WHERE last_seen >= ?) AS daily, COUNT(*) FILTER (WHERE last_seen >= ?) AS weekly,

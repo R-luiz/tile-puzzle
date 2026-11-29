@@ -8,6 +8,12 @@
   "preview_urls": false,
   "observability": { "enabled": false },
   "triggers": { "crons": ["24 3 * * *"] },
+  // The dashboard sits behind Cloudflare Access; the Worker checks the token Access adds to each request.
+  // The third value it needs, the owner's address, is the secret ACCESS_EMAIL.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://robinluiz.cloudflareaccess.com",
+    "ACCESS_AUD": "28b2b3265af44293edb544e660f0813fec7e4a96c454bf4c4f06277bc08ac3e4"
+  },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "tile-puzzle-traffic",
